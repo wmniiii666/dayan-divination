@@ -1,0 +1,20 @@
+name: Core verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          ./node_modules/.bin/tsc src/core/divination.ts --target ES2020 --module commonjs --skipLibCheck --outDir "$RUNNER_TEMP/dy"
+          node tests/lines.cjs "$RUNNER_TEMP/dy/divination.js"
+      - run: npm run build
